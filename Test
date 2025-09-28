@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <title>作業繳交點名表</title>
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; text-align: center; }
+    input, button { margin: 5px; padding: 5px 10px; font-size: 16px; }
+    .homework { border: 1px solid #ccc; padding: 15px; margin: 15px 0; border-radius: 8px; }
+    .student { margin: 8px; font-size: 18px; display: inline-block; width: 120px; text-align: left; }
+    .btn { cursor: pointer; font-size: 20px; border: none; background: none; }
+    .done { color: blue; }   /* 藍色圈 */
+    .notdone { color: red; } /* 紅色叉 */
+  </style>
+</head>
+<body>
+  <h2>📘 作業繳交點名表</h2>
+
+  <label>人數：<input type="number" id="count" min="1"></label>
+  <label>作業名稱：<input type="text" id="hw"></label>
+  <button onclick="generate()">新增作業</button>
+  <button onclick="downloadCSV()">下載 CSV</button>
+  <button onclick="clearAll()">清除所有紀錄</button>
+
+  <div id="container"></div>
+
+  <script>
+    let data = JSON.parse(localStorage.getItem("homeworkData") || "{}");
+
+    function saveData() {
+      localStorage.setItem("homeworkData", JSON.stringify(data));
+    }
+
+    function generate() {
+      let count = document.getElementById("count").value;
+      let hw = document.getElementById("hw").value.trim();
+      if (!count || !hw) { alert("請輸入人數與作業名稱！"); return; }
+
+      if (!data[hw]) {
+        data[hw] = {};
+        for (let i = 1; i <= count; i++) {
+          data[hw][i] = false; // false = 未交
+        }
+        saveData();
+      }
+      render();
+    }
+
+    function toggle(hw, id) {
+      data[hw][id] = !data[hw][id];
+      saveData();
+      render();
+    }
+
+    function render() {
+      let container = document.getElementById("container");
+      container.innerHTML = "";
+
+      for (let hw in data) {
+        let div = document.createElement("div");
+        div.className = "homework";
+
+        let title = document.createElement("h3");
+        title.innerText = "作業：" + hw;
+        div.appendChild(title);
+
+        let list = document.createElement("div");
+        for (let id in data[hw]) {
+          let status = data[hw][id];
+          let row = document.createElement("div");
+          row.className = "student";
+          row.innerHTML = 
+            id + "號 " +
+            `<button class="btn ${status ? 'done' : 'notdone'}" 
+              onclick="toggle('${hw}', ${id})">
+              ${status ? "⭕" : "❌"}
+            </button>`;
+          list.appendChild(row);
+        }
+        div.appendChild(list);
+        container.appendChild(div);
+      }
+    }
+
+    function downloadCSV() {
+      let csv = "作業名稱,學號,狀態\n";
+      for (let hw in data) {
+        for (let id in data[hw]) {
+          csv += `${hw},${id},${data[hw][id] ? "已交" : "未交"}\n`;
+        }
+      }
+      let blob = new Blob([csv], { type: "text/csv" });
+      let url = URL.createObjectURL(blob);
+      let a = document.createElement("a");
+      a.href = url;
+      a.download = "繳交紀錄.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function clearAll() {
+      if (confirm("確定要清除所有紀錄嗎？這個操作無法復原！")) {
+        localStorage.removeItem("homeworkData");
+        data = {};
+        render();
+      }
+    }
+
+    // 初始化畫面
+    render();
+  </script>
+</body>
+</html>
